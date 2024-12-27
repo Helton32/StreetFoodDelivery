@@ -8,6 +8,7 @@ use Stripe\Checkout\Session;
 
 class PaymentController extends Controller
 {
+    // Affiche la page de paiement
     public function index(Request $request)
     {
         Stripe::setApiKey(env('STRIPE_SECRET'));
@@ -23,22 +24,23 @@ class PaymentController extends Controller
                     'price_data' => [
                         'currency' => 'eur',
                         'product_data' => [
-                            'name' => 'Panier',
+                            'name' => 'Panier', // Nom du produit (panier)
                         ],
-                        'unit_amount' => $totalAmount, // Montant total du panier
+                        'unit_amount' => $totalAmount, // Montant total du panier (en centimes)
                     ],
                     'quantity' => 1,
                 ],
             ],
             'mode' => 'payment',
-            'success_url' => route('payment.success'),
-            'cancel_url' => route('payment.cancel'),
+            'success_url' => route('payment.success'), // URL de succès après paiement
+            'cancel_url' => route('payment.cancel'),   // URL d'annulation si l'utilisateur quitte
         ]);
 
         // Passez la session à la vue
         return view('payment', ['session' => $session]);
     }
 
+    // Méthode de traitement du paiement
     public function checkout(Request $request)
     {
         Stripe::setApiKey(env('STRIPE_SECRET'));
@@ -54,16 +56,16 @@ class PaymentController extends Controller
                     'price_data' => [
                         'currency' => 'eur',
                         'product_data' => [
-                            'name' => 'Panier',
+                            'name' => 'Panier', // Nom du produit (panier)
                         ],
-                        'unit_amount' => $totalAmount, // Montant total du panier
+                        'unit_amount' => $totalAmount, // Montant total du panier (en centimes)
                     ],
                     'quantity' => 1,
                 ],
             ],
             'mode' => 'payment',
-            'success_url' => route('orders.success'),
-            'cancel_url' => route('orders.cancel'),
+            'success_url' => route('orders.success'), // URL de succès après paiement
+            'cancel_url' => route('orders.cancel'),   // URL d'annulation si l'utilisateur quitte
         ]);
 
         // Passez la session à la vue
@@ -75,23 +77,33 @@ class PaymentController extends Controller
      */
     private function calculateTotalAmount()
     {
-        $cart = session()->get('cart', []); // Récupère le panier de la session
+        // Récupère le panier de la session
+        $cart = session()->get('cart', []);
         $total = 0;
 
-        // Calculer la somme totale des prix des articles
+        // Calculer la somme totale des prix des articles dans le panier
         foreach ($cart as $item) {
-            $total += $item['price'] * $item['quantity'];
+            $total += $item['price'] * $item['quantity']; // Multiplier le prix par la quantité
         }
 
-        return $total * 100; // Stripe attend le montant en centimes
+        return $total * 100; // Stripe attend le montant en centimes (multipliez par 100)
     }
-    /**
- * Gérer l'annulation de la commande.
- */
-public function cancel()
-{
-    // Vous pouvez afficher un message ou effectuer des actions spécifiques
-    return redirect()->route('cart.index')->with('error', 'Votre commande a été annulée.');
-}
 
+    /**
+     * Gérer l'annulation de la commande.
+     */
+    public function cancel()
+    {
+        // Retourne l'utilisateur à la page du panier avec un message d'erreur
+        return redirect()->route('cart.index')->with('error', 'Votre commande a été annulée.');
+    }
+
+    /**
+     * Gérer le succès de la commande après paiement.
+     */
+    public function success()
+    {
+        // Vous pouvez ajouter un message de succès ou effectuer des actions spécifiques
+        return redirect()->route('orders.index')->with('success', 'Votre paiement a été effectué avec succès.');
+    }
 }
