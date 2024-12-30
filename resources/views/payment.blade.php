@@ -1,55 +1,84 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container mx-auto px-4 py-6">
-    <h1 class="text-2xl font-semibold mb-6">Page de paiement</h1>
+<div class="container mx-auto p-6">
+    <h1 class="text-3xl font-semibold text-center mb-6">Page de Paiement</h1>
 
-    <!-- Récapitulatif du panier -->
+    <!-- Récapitulatif de la commande -->
     <div class="mb-6">
-        <h2 class="text-xl font-semibold mb-4">Récapitulatif de votre commande</h2>
+        <h2 class="text-2xl font-semibold mb-4">Récapitulatif de votre commande</h2>
         @if(session()->has('cart') && count(session()->get('cart')) > 0)
-            <table class="table-auto w-full border-collapse">
+            <table class="min-w-full table-auto border-collapse border border-gray-300">
                 <thead>
-                    <tr>
-                        <th class="text-left px-4 py-2">Produit</th>
-                        <th class="text-left px-4 py-2">Quantité</th>
-                        <th class="text-left px-4 py-2">Prix Unitaire</th>
-                        <th class="text-left px-4 py-2">Prix Total</th>
+                    <tr class="bg-gray-100 text-gray-600">
+                        <th class="py-2 px-4 border border-gray-300">Image</th>
+                        <th class="py-2 px-4 border border-gray-300">Produit</th>
+                        <th class="py-2 px-4 border border-gray-300">Quantité</th>
+                        <th class="py-2 px-4 border border-gray-300">Prix Unitaire</th>
+                        <th class="py-2 px-4 border border-gray-300">Prix Total</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @php $totalAmount = 0; @endphp
+                    @php
+                        $totalAmount = 0;
+                    @endphp
                     @foreach(session()->get('cart') as $item)
-                        <tr class="border-b">
-                            <td class="px-4 py-2 flex items-center">
-                                <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" class="w-16 h-16 object-cover rounded mr-4">
-                                <span>{{ $item['name'] }}</span>
+                        @php
+                            $itemTotal = $item['price'] * $item['quantity'];
+                            $totalAmount += $itemTotal;
+                        @endphp
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="py-2 px-4">
+                                <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" class="w-24 h-24 object-cover rounded-lg">
                             </td>
-                            <td class="px-4 py-2">{{ $item['quantity'] }}</td>
-                            <td class="px-4 py-2">{{ number_format($item['price'], 2) }} €</td>
-                            <td class="px-4 py-2">{{ number_format($item['price'] * $item['quantity'], 2) }} €</td>
+                            <td class="py-2 px-4 text-gray-700">{{ $item['name'] }}</td>
+                            <td class="py-2 px-4 text-gray-700">{{ $item['quantity'] }}</td>
+                            <td class="py-2 px-4 text-gray-700">{{ number_format($item['price'], 2) }} €</td>
+                            <td class="py-2 px-4 text-gray-700">{{ number_format($itemTotal, 2) }} €</td>
                         </tr>
-                        @php $totalAmount += $item['price'] * $item['quantity']; @endphp
                     @endforeach
                 </tbody>
             </table>
 
-            <!-- Montant Total -->
-            <div class="text-right mt-4 font-semibold">
-                <p><strong>Total : {{ number_format($totalAmount, 2) }} €</strong></p>
+            <!-- Total de la commande -->
+            <div class="flex justify-end mt-4">
+                <p class="text-xl font-semibold">Total : <strong>{{ number_format($totalAmount, 2) }} €</strong></p>
             </div>
         @else
-            <p>Votre panier est vide.</p>
+            <p class="text-center">Votre panier est vide.</p>
         @endif
     </div>
 
     <!-- Formulaire de paiement -->
-    @if(session()->has('cart') && count(session()->get('cart')) > 0)
-        <form action="{{ route('payment.checkout') }}" method="POST">
-            @csrf
-            <button id="checkout-button" class="btn bg-green-500 hover:bg-green-700 text-white py-2 px-4 rounded focus:outline-none focus:ring-2 focus:ring-green-400 focus:ring-opacity-75">Payer maintenant</button>
-        </form>
-    @endif
+    <form action="{{ route('payment.checkout') }}" method="POST" class="bg-white shadow-lg rounded-lg p-6 space-y-4">
+        @csrf
+        <h4 class="text-2xl font-semibold">Informations du Client</h4>
+
+        <div class="mb-4">
+            <label for="first_name" class="block text-lg font-medium text-gray-700">Prénom</label>
+            <input type="text" id="first_name" name="first_name" class="mt-1 block w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+        </div>
+
+        <div class="mb-4">
+            <label for="last_name" class="block text-lg font-medium text-gray-700">Nom</label>
+            <input type="text" id="last_name" name="last_name" class="mt-1 block w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+        </div>
+
+        <div class="mb-4">
+            <label for="address" class="block text-lg font-medium text-gray-700">Adresse</label>
+            <input type="text" id="address" name="address" class="mt-1 block w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+        </div>
+
+        <div class="mb-4">
+            <label for="phone_number" class="block text-lg font-medium text-gray-700">Numéro de téléphone</label>
+            <input type="text" id="phone_number" name="phone_number" class="mt-1 block w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+        </div>
+
+        <!-- Bouton de paiement Stripe -->
+        <div class="flex justify-center">
+            <button id="checkout-button" class="w-full bg-green-500 hover:bg-green-600 text-white py-3 px-6 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400 transition duration-200">Passer à l'étape de paiement</button>
+        </div>
+    </form>
 </div>
 
 <script src="https://js.stripe.com/v3/"></script>
@@ -57,8 +86,10 @@
     var stripe = Stripe("{{ env('STRIPE_KEY') }}");
     var checkoutButton = document.getElementById("checkout-button");
 
-    checkoutButton.addEventListener("click", function () {
-        // Assurez-vous que $session existe et contient l'ID
+    checkoutButton.addEventListener("click", function (event) {
+        event.preventDefault();
+        
+        // Redirige vers Stripe Checkout avec la session ID
         stripe.redirectToCheckout({ sessionId: "{{ $session->id }}" })
             .then(function (result) {
                 if (result.error) {

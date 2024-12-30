@@ -8,9 +8,9 @@ use App\Http\Controllers\PaymentController;
 
 
 
- Route::get('/', function () {
-    return view('welcome');
- });
+Route::get('/', function () {
+    return auth()->check() ? redirect('/home') : redirect('/login');
+});
 
 Route::get('/dashboard', function () {
     return view('dashboard');

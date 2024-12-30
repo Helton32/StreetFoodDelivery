@@ -1,7 +1,9 @@
 <?php
 
+// app/Http/Controllers/PaymentController.php
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use Illuminate\Http\Request;
 use Stripe\Stripe;
 use Stripe\Checkout\Session;
@@ -31,11 +33,10 @@ class PaymentController extends Controller
                 ],
             ],
             'mode' => 'payment',
-            'success_url' => route('payment.success'),
-            'cancel_url' => route('payment.cancel'),
+            'success_url' => route('orders.success'),
+            'cancel_url' => route('orders.cancel'),
         ]);
 
-        // Passez la session à la vue
         return view('payment', ['session' => $session]);
     }
 
@@ -70,28 +71,46 @@ class PaymentController extends Controller
         return view('payment', ['session' => $session]);
     }
 
+    public function success(Request $request)
+    {
+        // Récupérer les informations du client
+        $clientInfo = $request->session()->get('client_info');
+
+        // Enregistrer la commande
+        $order = Order::create([
+            'first_name' => $clientInfo['first_name'],
+            'last_name' => $clientInfo['last_name'],
+            'address' => $clientInfo['address'],
+            'phone_number' => $clientInfo['phone_number'],
+            'total_amount' => $this->calculateTotalAmount(),
+            'status' => 'completed',
+        ]);
+
+        // Réinitialiser le panier après la commande
+        $request->session()->forget('cart');
+
+        // Rediriger vers une page de confirmation de commande
+        return view('order.confirmation', compact('order'));
+    }
+
+    public function cancel()
+    {
+        // Annulation de la commande
+        return redirect()->route('cart.index')->with('error', 'Votre commande a été annulée.');
+    }
+
     /**
      * Calcul du montant total du panier à partir de la session.
      */
     private function calculateTotalAmount()
     {
-        $cart = session()->get('cart', []); // Récupère le panier de la session
+        $cart = session()->get('cart', []);
         $total = 0;
 
-        // Calculer la somme totale des prix des articles
         foreach ($cart as $item) {
             $total += $item['price'] * $item['quantity'];
         }
 
         return $total * 100; // Stripe attend le montant en centimes
     }
-    /**
- * Gérer l'annulation de la commande.
- */
-public function cancel()
-{
-    // Vous pouvez afficher un message ou effectuer des actions spécifiques
-    return redirect()->route('cart.index')->with('error', 'Votre commande a été annulée.');
-}
-
 }
