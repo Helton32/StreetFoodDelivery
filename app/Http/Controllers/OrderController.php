@@ -99,12 +99,9 @@ class OrderController extends Controller
 
     // Méthode pour afficher l'historique des commandes
     public function history()
-    {
-        $orders = Order::where('user_id', auth()->id())
-            ->with('items.dish')
-            ->latest()
-            ->get();
+{
+    $orders = Order::where('user_id', auth()->id())->with('items.dish')->latest()->get();
+    return view('orders.history', compact('orders'));
+}
 
-        return view('orders.history', compact('orders'));
-    }
 }

@@ -93,6 +93,44 @@ class PaymentController extends Controller
         return view('order.confirmation', compact('order'));
     }
 
+    public function handlePayment(Request $request)
+{
+    // Logique Stripe ici pour valider le paiement
+
+    if ($paymentSuccess) {
+        // Récupérer les données du panier
+        $cart = session()->get('cart');
+        $total = collect($cart)->sum(fn($item) => $item['price'] * $item['quantity']);
+
+        // Enregistrer la commande
+        $order = Order::create([
+            'user_id' => auth()->id(),
+            'first_name' => $request->first_name,
+            'last_name' => $request->last_name,
+            'address' => $request->address,
+            'phone_number' => $request->phone_number,
+            'total_price' => $total,
+        ]);
+
+        // Enregistrer les articles de la commande
+        foreach ($cart as $itemId => $item) {
+            OrderItem::create([
+                'order_id' => $order->id,
+                'dish_id' => $itemId,
+                'quantity' => $item['quantity'],
+                'price' => $item['price'],
+            ]);
+        }
+
+        // Vider le panier
+        session()->forget('cart');
+
+        return redirect()->route('orders.history')->with('success', 'Commande enregistrée avec succès !');
+    }
+
+    return back()->with('error', 'Le paiement a échoué. Veuillez réessayer.');
+}
+
     public function cancel()
     {
         // Annulation de la commande

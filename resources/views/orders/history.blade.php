@@ -1,35 +1,26 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
-    <h1 class="my-4">Historique des Commandes</h1>
+<div class="container mx-auto p-4">
+    <h1 class="text-2xl font-bold mb-6">Historique des commandes</h1>
 
     @if($orders->isEmpty())
-        <div class="alert alert-info">
-            Vous n'avez pas encore passé de commandes.
-        </div>
+        <p class="text-gray-500">Vous n'avez pas encore passé de commande.</p>
     @else
-        <div class="list-group">
-            @foreach($orders as $order)
-                <div class="list-group-item">
-                    <h5>Commande #{{ $order->id }} - {{ $order->created_at->format('d/m/Y H:i') }}</h5>
-                    <p><strong>Montant Total :</strong> {{ number_format($order->total_price / 100, 2) }} €</p>
-
-                    <ul class="list-unstyled">
-                        @foreach($order->items as $item)
-                            <li>
-                                - {{ $item->dish->name }} (x{{ $item->quantity }}) : 
-                                {{ number_format($item->dish->price * $item->quantity / 100, 2) }} €
-                            </li>
-                        @endforeach
-                    </ul>
-
-                    <a href="{{ route('orders.show', $order->id) }}" class="btn btn-primary btn-sm mt-2">
-                        Voir les détails
-                    </a>
-                </div>
-            @endforeach
-        </div>
+        @foreach($orders as $order)
+            <div class="bg-white shadow-lg rounded-lg p-6 mb-6">
+                <h2 class="text-lg font-semibold mb-2">Commande #{{ $order->id }} ({{ $order->created_at->format('d/m/Y') }})</h2>
+                <p class="text-gray-700">Total : {{ number_format($order->total_price, 2) }} €</p>
+                <ul class="mt-4">
+                    @foreach($order->items as $item)
+                        <li class="flex justify-between">
+                            <span>{{ $item->dish->name }} x {{ $item->quantity }}</span>
+                            <span>{{ number_format($item->price * $item->quantity, 2) }} €</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endforeach
     @endif
 </div>
 @endsection

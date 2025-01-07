@@ -49,31 +49,6 @@
         @endif
     </div>
 
-    <!-- Formulaire de paiement -->
-    <form action="{{ route('payment.checkout') }}" method="POST" class="bg-white shadow-lg rounded-lg p-6 space-y-4">
-        @csrf
-        <h4 class="text-2xl font-semibold">Informations du Client</h4>
-
-        <div class="mb-4">
-            <label for="first_name" class="block text-lg font-medium text-gray-700">Prénom</label>
-            <input type="text" id="first_name" name="first_name" class="mt-1 block w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
-        </div>
-
-        <div class="mb-4">
-            <label for="last_name" class="block text-lg font-medium text-gray-700">Nom</label>
-            <input type="text" id="last_name" name="last_name" class="mt-1 block w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
-        </div>
-
-        <div class="mb-4">
-            <label for="address" class="block text-lg font-medium text-gray-700">Adresse</label>
-            <input type="text" id="address" name="address" class="mt-1 block w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
-        </div>
-
-        <div class="mb-4">
-            <label for="phone_number" class="block text-lg font-medium text-gray-700">Numéro de téléphone</label>
-            <input type="text" id="phone_number" name="phone_number" class="mt-1 block w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
-        </div>
-
         <!-- Bouton de paiement Stripe -->
         <div class="flex justify-center">
             <button id="checkout-button" class="w-full bg-green-500 hover:bg-green-600 text-white py-3 px-6 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400 transition duration-200">Passer à l'étape de paiement</button>

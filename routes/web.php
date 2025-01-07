@@ -43,6 +43,7 @@ Route::get('/payment', [PaymentController::class, 'index'])->name('payment.index
 Route::post('/payment/checkout', [PaymentController::class, 'checkout'])->name('payment.checkout');
 
 
+
 require __DIR__.'/auth.php';
 
 
