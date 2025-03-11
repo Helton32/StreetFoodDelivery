@@ -11,22 +11,22 @@ class Order extends Model
     use HasFactory;
 
     protected $fillable = [
-        'first_name',
-        'last_name',
-        'address',
-        'phone_number',
-        'total_price',
-        'status',
+        'session_id', 'customer_email', 'first_name', 'last_name', 
+        'address', 'phone_number', 'amount_total', 'payment_status', 'cart_details'
     ];
 
     protected $casts = [
         'total_amount' => 'decimal:2',
     ];
 
-
     public function items()
+    {
+        return $this->hasMany(Item::class);
+    }
+public function dishes()
 {
-    return $this->hasMany(OrderItem::class);
+    return $this->belongsToMany(Dish::class, 'order_dish')
+                ->withPivot('quantity', 'price');
 }
 
 }

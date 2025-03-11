@@ -1,6 +1,6 @@
-@extends('layouts.app')
 
-@section('content')
+@vite('resources/css/app.css')
+
 <div class="container mx-auto p-6">
     <h1 class="text-3xl font-semibold text-center mb-6">Page de Paiement</h1>
 
@@ -73,4 +73,3 @@
             });
     });
 </script>
-@endsection

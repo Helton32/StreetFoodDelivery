@@ -13,17 +13,18 @@ return new class extends Migration
     {
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
-            $table->string('first_name');
-            $table->string('last_name');
-            $table->string('address');
-            $table->string('phone_number');
-            $table->string('order_number'); // Numéro unique de commande
-            $table->foreignId('user_id')->constrained()->onDelete('cascade');
-            $table->decimal('total_price', 8, 2);
-            $table->enum('status', ['pending', 'completed', 'cancelled'])->default('pending');
+            $table->string('session_id')->unique(); // ID de session Stripe
+            $table->foreignId('user_id')->nullable()->constrained()->onDelete('cascade');
+            $table->string('customer_email')->nullable(); // Email client
+            $table->string('first_name')->nullable();
+            $table->string('last_name')->nullable();
+            $table->text('address')->nullable();
+            $table->string('phone_number')->nullable();
+            $table->decimal('amount_total', 10, 2); // Montant payé
+            $table->string('payment_status'); // Statut du paiement
+            $table->json('cart_details')->nullable(); // Panier en JSON
             $table->timestamps();
         });
-        
     }
 
     /**

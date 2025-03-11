@@ -1,6 +1,5 @@
-@extends('layouts.app')
+@vite('resources/css/app.css')
 
-@section('content')
 <div class="container mx-auto py-6">
     <h1 class="text-3xl font-semibold mb-6 text-gray-800">Votre Panier</h1>
     @if ($cart && count($cart) > 0)
@@ -63,4 +62,3 @@
         <p class="text-gray-600">Votre panier est vide.</p>
     @endif
 </div>
-@endsection

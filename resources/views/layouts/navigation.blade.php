@@ -38,7 +38,7 @@
                             {{ __('Profile') }}
                         </x-dropdown-link>
 
-                        <x-dropdown-link :href="route('orders.history')">
+                        <x-dropdown-link :href="route('orders.orders')">
                             {{ __('Commandes') }}
                         </x-dropdown-link>
 
