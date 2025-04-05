@@ -12,13 +12,26 @@ mkdir -p public_html
 # Nettoyer le dossier public_html
 rm -rf public_html/*
 
-# Copier tous les fichiers du projet dans public_html
-cp -R . public_html/
+# Copier le dossier public dans public_html
+cp -R public/* public_html/
 
-# Supprimer certains fichiers/dossiers inutiles de public_html
-rm -rf public_html/.git
-rm -rf public_html/node_modules
-rm -rf public_html/vendor
+# Copier index.php à la racine
+cp index.php public_html/index.php
+
+# Copier le reste des fichiers essentiels
+cp -R vendor public_html/
+cp -R bootstrap public_html/
+cp -R config public_html/
+cp -R routes public_html/
+cp -R app public_html/
+cp -R resources public_html/
+cp -R storage public_html/
+
+# Créer le dossier storage/framework si nécessaire
+mkdir -p public_html/storage/framework
+
+# Copier le .env
+cp .env public_html/.env
 
 # Installer Composer si nécessaire
 if ! command -v composer &> /dev/null
@@ -31,8 +44,10 @@ then
     chmod +x /usr/local/bin/composer
 fi
 
-# Installer les dépendances Composer dans public_html
+# Se déplacer dans public_html
 cd public_html
+
+# Installer les dépendances Composer
 composer install --no-interaction --no-dev --prefer-dist
 
 # Installer les dépendances NPM et construire
