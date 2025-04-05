@@ -21,6 +21,22 @@ cp .env public_html/
 # Se déplacer dans public_html
 cd public_html
 
+# Créer un fichier de débogage
+cat > debug_info.txt << EOL
+Informations de déploiement :
+----------------------------
+Date : $(date)
+Répertoire courant : $(pwd)
+Contenu du répertoire : 
+$(ls -la)
+
+Vérification des fichiers essentiels :
+- index.php existe : $([ -f index.php ] && echo "Oui" || echo "Non")
+- vendor existe : $([ -d vendor ] && echo "Oui" || echo "Non")
+- bootstrap/app.php existe : $([ -f bootstrap/app.php ] && echo "Oui" || echo "Non")
+- .env existe : $([ -f .env ] && echo "Oui" || echo "Non")
+EOL
+
 # Créer les répertoires essentiels
 mkdir -p storage/framework/cache
 mkdir -p storage/framework/sessions
