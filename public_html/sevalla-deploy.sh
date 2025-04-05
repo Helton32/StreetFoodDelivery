@@ -3,6 +3,23 @@
 # Afficher les commandes exécutées et leurs erreurs
 set -x
 
+# Aller à la racine du projet
+cd ..
+
+# Créer explicitement le dossier public_html s'il n'existe pas
+mkdir -p public_html
+
+# Nettoyer le dossier public_html
+rm -rf public_html/*
+
+# Copier tous les fichiers du projet dans public_html
+cp -R . public_html/
+
+# Supprimer certains fichiers/dossiers inutiles de public_html
+rm -rf public_html/.git
+rm -rf public_html/node_modules
+rm -rf public_html/vendor
+
 # Installer Composer si nécessaire
 if ! command -v composer &> /dev/null
 then
@@ -14,27 +31,13 @@ then
     chmod +x /usr/local/bin/composer
 fi
 
-# Aller à la racine du projet
-cd ..
-
-# Installer les dépendances Composer
+# Installer les dépendances Composer dans public_html
+cd public_html
 composer install --no-interaction --no-dev --prefer-dist
 
-# Installer les dépendances NPM
+# Installer les dépendances NPM et construire
 npm install
 npm run build
-
-# Supprimer le contenu actuel de public_html
-rm -rf public_html/*
-
-# Copier le contenu du dossier public dans public_html
-cp -R public/* public_html/
-
-# Copier index.php à la racine de public_html
-cp index.php public_html/index.php
-
-# Aller dans public_html
-cd public_html
 
 # Générer la clé d'application
 php artisan key:generate
