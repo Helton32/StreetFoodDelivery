@@ -3,18 +3,16 @@
 # Mode strict et verbeux
 set -ex
 
-# Créer explicitement le dossier public_html à la racine du projet
-cd "$(dirname "$0")"
+# Créer explicitement le dossier public_html
 mkdir -p public_html
 
-# Copier tous les fichiers de public dans public_html
+# Copier le contenu du dossier public dans public_html
 cp -R public/* public_html/
 
-# Copier des fichiers essentiels
+# Copier index.php à la racine de public_html
 cp index.php public_html/
-cp .env public_html/
 
-# Copier les dossiers essentiels
+# Copier les fichiers et dossiers essentiels
 cp -R vendor public_html/
 cp -R bootstrap public_html/
 cp -R config public_html/
@@ -22,8 +20,9 @@ cp -R routes public_html/
 cp -R app public_html/
 cp -R resources public_html/
 cp -R storage public_html/
+cp .env public_html/
 
-# Se déplacer dans public_html pour les opérations suivantes
+# Se déplacer dans public_html
 cd public_html
 
 # Créer les répertoires essentiels
