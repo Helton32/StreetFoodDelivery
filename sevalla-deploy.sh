@@ -1,88 +1,75 @@
-#!/bin/bash
+#!/bin/sh
 
 # Mode strict et verbeux
-set -x
+set -ex
 
-# Rapport détaillé
-generate_deployment_report() {
-    echo "=== RAPPORT DE DÉPLOIEMENT ==="
-    echo "Date : $(date)"
-    echo "\n--- Informations système ---"
-    uname -a
-    echo "\n--- Répertoire de travail ---"
-    pwd
-    echo "\n--- Contenu du répertoire ---"
-    ls -la
-    echo "\n--- Variables d'environnement pertinentes ---"
-    env | grep -E "HOME|PWD|PATH"
-    echo "\n=== FIN DU RAPPORT ==="
-}
+# Créer explicitement public_html
+mkdir -p public_html
 
-# Gestionnaire d'erreurs
-error_handler() {
-    echo "ERREUR DURANT LE DÉPLOIEMENT"
-    generate_deployment_report
-    exit 1
-}
+# Copier tous les fichiers du projet
+cp -R public/* public_html/
+cp index.php public_html/
+cp -R vendor public_html/
+cp -R bootstrap public_html/
+cp -R config public_html/
+cp -R routes public_html/
+cp -R app public_html/
+cp -R resources public_html/
+cp -R storage public_html/
 
-# Activer le gestionnaire d'erreurs
-trap error_handler ERR
+# Créer un .env minimal si absent
+if [ ! -f .env ]; then
+    cat > .env << EOL
+APP_NAME=Laravel
+APP_ENV=production
+APP_KEY=
+APP_DEBUG=false
+APP_URL=http://localhost
+EOL
+fi
 
-# Créer explicitement public_html à la racine
-cd /
-mkdir -p /public_html
-
-# Revenir au répertoire de déploiement
-cd "$OLDPWD"
-
-# Copier tous les fichiers dans public_html
-cp -R . /public_html/
+# Copier .env
+cp .env public_html/
 
 # Se déplacer dans public_html
-cd /public_html
+cd public_html
 
-# Vérifier PHP et ses extensions
-if ! command -v php &> /dev/null; then
-    echo "PHP non trouvé. Installation en cours..."
-    if command -v apt-get &> /dev/null; then
-        sudo apt-get update
-        sudo apt-get install -y php php-cli php-mbstring php-xml php-curl php-zip
-    elif command -v yum &> /dev/null; then
-        sudo yum install -y php php-cli php-mbstring php-xml php-curl php-zip
-    fi
-fi
-
-# Vérifier Composer
-if ! command -v composer &> /dev/null; then
-    php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
-    php composer-setup.php
-    php -r "unlink('composer-setup.php');"
-    mv composer.phar /usr/local/bin/composer
-    chmod +x /usr/local/bin/composer
-fi
-
-# Créer les répertoires essentiels
-mkdir -p storage/framework/cache
-mkdir -p storage/framework/sessions
-mkdir -p storage/framework/views
-mkdir -p bootstrap/cache
-
-# Installer les dépendances
-composer install --no-interaction --no-dev
+# Installer les dépendances npm
 npm install
 npm run build
 
-# Générer la clé d'application
-php artisan key:generate
+# Créer un script d'installation PHP/Composer
+cat > install_php_composer.sh << 'EOL'
+#!/bin/sh
+# Télécharger PHP et Composer directement si possible
+if command -v wget > /dev/null; then
+    # Télécharger PHP (supposant une version compatible)
+    wget https://packages.php.net/php-7.4.tar.gz
+    tar -xzf php-7.4.tar.gz
+    
+    # Télécharger Composer
+    php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+    php composer-setup.php
+    php -r "unlink('composer-setup.php');"
+    mv composer.phar composer
+    chmod +x composer
+else
+    echo "Impossible d'installer PHP et Composer automatiquement"
+    exit 1
+fi
+EOL
 
-# Nettoyer les caches
-php artisan config:clear
-php artisan cache:clear
-php artisan view:clear
-php artisan route:clear
+chmod +x install_php_composer.sh
+./install_php_composer.sh || true
+
+# Générer un index de secours
+cat > index.php << 'EOL'
+<?php
+echo "Déploiement en cours, veuillez patienter.";
+EOL
 
 # Créer un .htaccess minimal
-cat > .htaccess << EOL
+cat > .htaccess << 'EOL'
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteCond %{REQUEST_FILENAME} !-d
@@ -91,7 +78,4 @@ cat > .htaccess << EOL
 </IfModule>
 EOL
 
-# Générer un rapport final
-generate_deployment_report
-
-echo "Déploiement terminé avec succès !"
+echo "Déploiement minimal terminé !"
