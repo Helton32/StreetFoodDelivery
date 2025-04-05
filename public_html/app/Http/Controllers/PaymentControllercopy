@@ -1,0 +1,137 @@
+<?php
+
+// app/Http/Controllers/PaymentController.php
+namespace App\Http\Controllers;
+
+use App\Models\Order;
+use Illuminate\Http\Request;
+use Stripe\Stripe;
+use Stripe\Checkout\Session;
+
+class PaymentController extends Controller
+{
+ 
+
+    public function index(Request $request)
+    {
+        Stripe::setApiKey(env('STRIPE_SECRET'));
+
+        // Calcul du montant total
+        $totalAmount = $this->calculateTotalAmount();
+
+        try {
+            // Créez une session de paiement
+            $session = $this->createStripeSession($totalAmount);
+        } catch (\Exception $e) {
+            return redirect()->route('cart')->with('error', 'Une erreur est survenue : ' . $e->getMessage());
+        }
+
+        return view('payment', ['session' => $session]);
+    }
+
+    public function checkout(Request $request)
+    {
+        Stripe::setApiKey(env('STRIPE_SECRET'));
+
+        // Calcul du montant total
+        $totalAmount = $this->calculateTotalAmount();
+
+        try {
+            // Créez une session de paiement
+            $session = $this->createStripeSession($totalAmount);
+        } catch (\Exception $e) {
+            return redirect()->route('cart')->with('error', 'Une erreur est survenue : ' . $e->getMessage());
+        }
+
+        return view('payment', ['session' => $session]);
+    }
+
+    public function success(Request $request)
+    {
+        // Récupérer les informations du client depuis la session
+        $clientInfo = $request->session()->get('client_info');
+
+        // Vérifier que les informations du client existent
+        if (!$clientInfo) {
+            return redirect()->route('cart')->with('error', 'Aucune information client disponible.');
+        }
+        // Enregistrer la commande dans la base de données
+        $order = Order::create([
+            'first_name' => $clientInfo['first_name'],
+            'last_name' => $clientInfo['last_name'],
+            'address' => $clientInfo['address'],
+            'phone_number' => $clientInfo['phone_number'],
+            'total_amount' => $this->calculateTotalAmount(),
+            'status' => 'completed',
+        ]);
+
+        // Réinitialiser le panier après la commande
+        $request->session()->forget('cart');
+
+        // Rediriger vers la page de confirmation de commande
+        return view('order.confirmation', compact('order'));
+    }
+
+    public function cancel()
+    {
+        // Si l'utilisateur annule la commande, rediriger vers le panier avec un message d'erreur
+        return redirect()->route('cart')->with('error', 'Votre commande a été annulée.');
+    }
+
+    /**
+     * Calcul du montant total du panier à partir de la session.
+     */
+    private function calculateTotalAmount()
+    {
+        $cart = session()->get('cart', []);
+        $total = 0;
+
+        foreach ($cart as $item) {
+            $total += $item['price'] * $item['quantity'];
+        }
+
+        return $total * 100; // Stripe attend le montant en centimes
+    }
+
+    public function retrieveSession(Request $request)
+{
+    Stripe::setApiKey(env('STRIPE_SECRET'));
+
+    $sessionId = $request->query('session_id');
+
+    if (!$sessionId) {
+        return response()->json(['error' => 'Session ID manquant'], 400);
+    }
+
+    try {
+        $session = Session::retrieve($sessionId);
+        return response()->json($session);
+    } catch (\Exception $e) {
+        return response()->json(['error' => 'Impossible de récupérer la session : ' . $e->getMessage()], 500);
+    }
+}
+
+
+    /**
+     * Crée une session Stripe avec le montant total.
+     */
+    private function createStripeSession($totalAmount)
+    {
+        return Session::create([
+            'payment_method_types' => ['card'],
+            'line_items' => [
+                [
+                    'price_data' => [
+                        'currency' => 'eur',
+                        'product_data' => ['name' => 'Panier'],
+                        'unit_amount' => $totalAmount,
+                    ],
+                    'quantity' => 1,
+                ],
+            ],
+            'mode' => 'payment',
+            'success_url' => route('orders.success'),
+            'cancel_url' => route('orders.cancel'),
+        ]);
+    }
+}

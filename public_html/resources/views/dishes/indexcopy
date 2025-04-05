@@ -1,0 +1,94 @@
+@extends('layouts.app')
+
+@section('header')
+<header class="bg-white dark:bg-gray-800 shadow">
+    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+        <h1>Menu</h1>
+        <!-- Icône du panier -->
+        <a href="{{ route('cart') }}" class="text-xl">
+            <i class="fas fa-shopping-cart"></i>
+        </a>
+    </div>
+</header>
+@endsection
+
+@section('content')
+<div class="flex flex-wrap lg:flex-nowrap">
+    <!-- Contenu principal -->
+    <div class="w-full lg:w-3/4 p-4">
+        <!-- Filtre par catégorie -->
+        <div class="mb-4">
+            <form method="GET" action="{{ route('home') }}">
+                <select name="category" class="form-select">
+                    <option value="">Toutes les catégories</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" {{ request('category') == $category->id ? 'selected' : '' }}>
+                            {{ $category->name }}
+                        </option>
+                    @endforeach
+                </select>
+                <button type="submit" class="btn btn-primary mt-2">Filtrer</button>
+            </form>
+        </div>
+
+        <!-- Grille des plats -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+            @foreach ($dishes as $dish)
+                <div class="card">
+                    <img src="{{ $dish->image }}" class="card-img-top" alt="{{ $dish->name }}">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ $dish->name }}</h5>
+                        <p class="card-text">{{ $dish->description }}</p>
+                        <p class="card-text">{{ $dish->price }} €</p>
+                        <form method="POST" action="{{ route('cart.add', $dish->id) }}">
+                            @csrf
+                            <input type="number" name="quantity" value="1" min="1" class="form-control mb-2">
+                            <button class="btn btn-primary">Ajouter au panier</button>
+                        </form>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <!-- Pagination -->
+        <div class="mt-4">
+            {{ $dishes->links() }}
+        </div>
+    </div>
+
+    <!-- Vue du panier -->
+    <div class="w-full lg:w-1/4 p-4 bg-gray-50 dark:bg-gray-700 shadow">
+        <h2 class="text-lg font-semibold mb-4">Votre Panier</h2>
+        @if ($cart && count($cart) > 0)
+            <table class="table-auto w-full mb-4">
+                <thead>
+                    <tr>
+                        <th class="text-left">Plat</th>
+                        <th class="text-left">Quantité</th>
+                        <th class="text-left">Prix</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($cart as $item)
+                        <tr>
+                            <td>{{ $item['name'] }}</td>
+                            <td>{{ $item['quantity'] }}</td>
+                            <td>{{ $item['price'] * $item['quantity'] }} €</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            <div class="flex flex-col space-y-2">
+                
+                <!-- Bouton Valider la commande -->
+                <form method="POST" action="{{ route('payment.checkout') }}">
+                    @csrf
+                    <button class="btn btn-success w-full">Valider la commande</button>
+                </form>
+            </div>
+        @else
+            <p class="text-gray-500">Votre panier est vide.</p>
+        @endif
+    </div>
+</div>
+@endsection

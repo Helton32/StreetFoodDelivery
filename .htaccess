@@ -1,0 +1,14 @@
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    
+    # Si le fichier demandé n'existe pas directement
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    
+    # Et que ce n'est pas déjà une requête pour public_html
+    RewriteCond %{REQUEST_URI} !^/public_html/
+    
+    # Alors rediriger vers public_html
+    RewriteRule ^(.*)$ /public_html/$1 [L]
+</IfModule>
