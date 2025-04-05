@@ -1,63 +1,57 @@
 <?php
-// Activer tous les rapports d'erreurs
-error_reporting(E_ALL);
+// Mode de débogage très détaillé
 ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
 
-// Fonction de débogage
-function debug_laravel_path() {
-    $debug_file = __DIR__ . '/laravel_debug.log';
-    $debug_info = [
-        'Script Path' => __FILE__,
-        'Current Directory' => __DIR__,
-        'PHP Version' => PHP_VERSION,
-        'Server API' => PHP_SAPI,
-        'Required Files' => [
-            'vendor/autoload.php' => file_exists(__DIR__ . '/vendor/autoload.php'),
-            'bootstrap/app.php' => file_exists(__DIR__ . '/bootstrap/app.php')
-        ]
-    ];
+// Journal de débogage global
+$log_file = '/tmp/laravel_deployment.log';
 
-    file_put_contents($debug_file, print_r($debug_info, true));
+// Fonction de journalisation sécurisée
+function safe_log($message) {
+    global $log_file;
+    file_put_contents($log_file, date('[Y-m-d H:i:s] ') . $message . "\n", FILE_APPEND);
 }
 
-// Appeler la fonction de débogage
-debug_laravel_path();
+// Début du journal
+safe_log('Début du chargement de l\'application');
+
+// Informations sur l'environnement
+safe_log('PHP Version: ' . PHP_VERSION);
+safe_log('Script Path: ' . __FILE__);
+safe_log('Current Directory: ' . __DIR__);
 
 // Vérifier les fichiers critiques
 $critical_files = [
-    __DIR__ . '/vendor/autoload.php',
-    __DIR__ . '/bootstrap/app.php'
+    'vendor/autoload.php',
+    'bootstrap/app.php'
 ];
 
-$missing_files = array_filter($critical_files, function($file) {
-    return !file_exists($file);
-});
-
-if (!empty($missing_files)) {
-    http_response_code(500);
-    die("Erreur critique : Fichiers manquants : " . implode(', ', $missing_files));
+foreach ($critical_files as $file) {
+    $full_path = __DIR__ . '/' . $file;
+    safe_log("Vérification du fichier $file : " . (file_exists($full_path) ? 'Présent' : 'MANQUANT'));
 }
 
-// Inclure l'autoloader de Composer
-require __DIR__ . '/vendor/autoload.php';
-
-// Importer les classes nécessaires
-use Illuminate\Contracts\Http\Kernel;
-use Illuminate\Http\Request;
-
-// Définir le point de départ
-define('LARAVEL_START', microtime(true));
-
+// Tenter de charger l'application
 try {
+    // Charger l'autoloader
+    if (!file_exists(__DIR__ . '/vendor/autoload.php')) {
+        throw new Exception('Autoloader manquant');
+    }
+    require __DIR__ . '/vendor/autoload.php';
+
     // Charger l'application
+    if (!file_exists(__DIR__ . '/bootstrap/app.php')) {
+        throw new Exception('Fichier app.php manquant');
+    }
     $app = require_once __DIR__ . '/bootstrap/app.php';
 
     // Créer le noyau
-    $kernel = $app->make(Kernel::class);
+    $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
 
     // Gérer la requête
     $response = $kernel->handle(
-        $request = Request::capture()
+        $request = Illuminate\Http\Request::capture()
     );
 
     // Envoyer la réponse
@@ -65,10 +59,17 @@ try {
 
     // Terminer la requête
     $kernel->terminate($request, $response);
+
+    safe_log('Chargement de l\'application réussi');
 } catch (Exception $e) {
-    // Journaliser toute exception
-    file_put_contents(__DIR__ . '/laravel_exception.log', $e->getMessage() . "\n" . $e->getTraceAsString());
-    
+    // Journal de l'exception
+    safe_log('ERREUR CRITIQUE : ' . $e->getMessage());
+    safe_log('Trace : ' . $e->getTraceAsString());
+
+    // Réponse d'erreur
     http_response_code(500);
-    die("Erreur interne de l'application : " . $e->getMessage());
+    echo "Erreur critique lors du chargement de l'application : " . $e->getMessage();
 }
+
+// Fin du journal
+safe_log('Fin du chargement de l\'application');
