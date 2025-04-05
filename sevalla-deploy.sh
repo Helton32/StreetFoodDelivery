@@ -3,11 +3,18 @@
 # Mode strict et verbeux
 set -ex
 
-# Créer explicitement le dossier ici_html à l'endroit où le script est exécuté
+# Afficher le contenu du répertoire courant
+pwd
+ls -la
+
+# Créer explicitement le dossier ici_html
 mkdir -p ici_html
 
 # Copier tous les fichiers dans ici_html
-cp -R . ici_html/
+cp -R * ici_html/
+
+# Copier tous les fichiers cachés dans ici_html
+cp -R .* ici_html/ 2>/dev/null || true
 
 # Se déplacer dans ici_html
 cd ici_html
