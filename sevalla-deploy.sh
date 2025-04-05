@@ -1,16 +1,13 @@
 #!/bin/bash
 
-# Créer le dossier public_html s'il n'existe pas
-mkdir -p public_html
+# Se déplacer dans le dossier courant (qui sera public_html sur Sevalla)
+cd "$(dirname "$0")"
 
-# Nettoyer le dossier public_html
-rm -rf public_html/*
+# Copier le contenu du dossier public
+cp -R ../public/* .
 
-# Copier le contenu du dossier public dans public_html
-cp -R public/* public_html/
-
-# Copier le fichier index.php à la racine dans public_html
-cp index.php public_html/index.php
+# Copier index.php à la racine
+cp ../index.php ./index.php
 
 # Vérifier que Composer est installé
 if ! command -v composer &> /dev/null
@@ -19,18 +16,12 @@ then
     exit 1
 fi
 
-# Installer les dépendances Composer
+# Installer les dépendances Composer (depuis le dossier parent)
+cd ..
 composer install --no-interaction --no-dev --prefer-dist
 
-# Vérifier que npm est installé
-if ! command -v npm &> /dev/null
-then
-    echo "npm could not be found"
-    exit 1
-fi
-
-# Installer les dépendances NPM
-npm ci
+# Installer les dépendances NPM et construire
+npm install
 npm run build
 
 # Générer la clé d'application
@@ -42,7 +33,7 @@ php artisan cache:clear
 php artisan view:clear
 php artisan route:clear
 
-# Exécuter les migrations (optionnel, à décommenter si nécessaire)
-# php artisan migrate --force
+# Revenir dans public_html
+cd public_html
 
 echo "Déploiement terminé avec succès !"
