@@ -3,27 +3,27 @@
 # Mode strict et verbeux
 set -ex
 
-# Créer explicitement le dossier public_html
-mkdir -p public_html
+# Créer explicitement le dossier ici_html
+mkdir -p ici_html
 
-# Copier le contenu du dossier public dans public_html
-cp -R public/* public_html/
+# Copier le contenu du dossier public dans ici_html
+cp -R public/* ici_html/
 
-# Copier index.php à la racine de public_html
-cp index.php public_html/
+# Copier index.php à la racine de ici_html
+cp index.php ici_html/
 
 # Copier les fichiers et dossiers essentiels
-cp -R vendor public_html/
-cp -R bootstrap public_html/
-cp -R config public_html/
-cp -R routes public_html/
-cp -R app public_html/
-cp -R resources public_html/
-cp -R storage public_html/
-cp .env public_html/
+cp -R vendor ici_html/
+cp -R bootstrap ici_html/
+cp -R config ici_html/
+cp -R routes ici_html/
+cp -R app ici_html/
+cp -R resources ici_html/
+cp -R storage ici_html/
+cp .env ici_html/
 
-# Se déplacer dans public_html
-cd public_html
+# Se déplacer dans ici_html
+cd ici_html
 
 # Créer les répertoires essentiels
 mkdir -p storage/framework/cache
