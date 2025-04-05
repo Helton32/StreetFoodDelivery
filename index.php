@@ -5,6 +5,9 @@ use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
 
+// Définir le chemin racine du projet
+define('BASE_PATH', __DIR__);
+
 /*
 |--------------------------------------------------------------------------
 | Check If The Application Is Under Maintenance
