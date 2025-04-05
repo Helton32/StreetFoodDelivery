@@ -3,8 +3,27 @@
 # Afficher les commandes exécutées et leurs erreurs
 set -x
 
-# Aller à la racine du projet
-cd ..
+# Vérifier et installer PHP si nécessaire
+if ! command -v php &> /dev/null
+then
+    echo "PHP not found. Attempting to install..."
+    # Utilisez le gestionnaire de paquets approprié à votre environnement
+    # Exemple pour différentes distributions :
+    if command -v apt-get &> /dev/null
+    then
+        sudo apt-get update
+        sudo apt-get install -y php php-cli php-mbstring php-xml php-curl php-zip
+    elif command -v yum &> /dev/null
+    then
+        sudo yum install -y php php-cli php-mbstring php-xml php-curl php-zip
+    elif command -v brew &> /dev/null
+    then
+        brew install php
+    else
+        echo "Cannot install PHP automatically. Please install PHP manually."
+        exit 1
+    fi
+fi
 
 # Créer explicitement le dossier public_html s'il n'existe pas
 mkdir -p public_html
@@ -33,7 +52,7 @@ mkdir -p public_html/storage/framework
 # Copier le .env
 cp .env public_html/.env
 
-# Installer Composer si nécessaire
+# Vérifier et installer Composer si nécessaire
 if ! command -v composer &> /dev/null
 then
     echo "Composer not found. Installing..."
@@ -42,6 +61,16 @@ then
     php -r "unlink('composer-setup.php');"
     mv composer.phar /usr/local/bin/composer
     chmod +x /usr/local/bin/composer
+fi
+
+# Vérifier et installer Node.js et npm si nécessaire
+if ! command -v node &> /dev/null
+then
+    echo "Node.js not found. Installing..."
+    # Utilisez nvm ou le gestionnaire de paquets
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.3/install.sh | bash
+    source ~/.bashrc
+    nvm install node
 fi
 
 # Se déplacer dans public_html
