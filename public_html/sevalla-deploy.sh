@@ -3,25 +3,26 @@
 # Afficher les commandes exécutées et leurs erreurs
 set -x
 
-# Aller à la racine du projet
-cd ..
-
-# Vérifier que Composer est installé
+# Installer Composer si nécessaire
 if ! command -v composer &> /dev/null
 then
-    echo "Composer could not be found"
-    exit 1
+    echo "Composer not found. Installing..."
+    php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+    php composer-setup.php
+    php -r "unlink('composer-setup.php');"
+    mv composer.phar /usr/local/bin/composer
+    chmod +x /usr/local/bin/composer
 fi
+
+# Aller à la racine du projet
+cd ..
 
 # Installer les dépendances Composer
 composer install --no-interaction --no-dev --prefer-dist
 
-# Vérifier que npm est installé
-if ! command -v npm &> /dev/null
-then
-    echo "npm could not be found"
-    exit 1
-fi
+# Installer les dépendances NPM
+npm install
+npm run build
 
 # Supprimer le contenu actuel de public_html
 rm -rf public_html/*
@@ -34,13 +35,6 @@ cp index.php public_html/index.php
 
 # Aller dans public_html
 cd public_html
-
-# Installer les dépendances NPM et construire
-npm install
-npm run build
-
-# Retourner à la racine du projet
-cd ..
 
 # Générer la clé d'application
 php artisan key:generate
