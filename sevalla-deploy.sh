@@ -3,7 +3,7 @@
 # Mode strict et verbeux
 set -ex
 
-# Créer public_html et copier tous les fichiers
+# Créer public_html si nécessaire
 mkdir -p public_html
 
 # Copier tous les fichiers essentiels
@@ -20,22 +20,6 @@ cp .env public_html/
 
 # Se déplacer dans public_html
 cd public_html
-
-# Créer un fichier de débogage
-cat > debug_info.txt << EOL
-Informations de déploiement :
-----------------------------
-Date : $(date)
-Répertoire courant : $(pwd)
-Contenu du répertoire : 
-$(ls -la)
-
-Vérification des fichiers essentiels :
-- index.php existe : $([ -f index.php ] && echo "Oui" || echo "Non")
-- vendor existe : $([ -d vendor ] && echo "Oui" || echo "Non")
-- bootstrap/app.php existe : $([ -f bootstrap/app.php ] && echo "Oui" || echo "Non")
-- .env existe : $([ -f .env ] && echo "Oui" || echo "Non")
-EOL
 
 # Créer les répertoires essentiels
 mkdir -p storage/framework/cache
@@ -56,10 +40,25 @@ php artisan cache:clear
 php artisan view:clear
 php artisan route:clear
 
-# Créer .htaccess
+# Créer .htaccess avec configuration Laravel
 cat > .htaccess << EOL
 <IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
     RewriteEngine On
+
+    # Gérer l'en-tête Authorization
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Rediriger les barres obliques
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Envoyer les requêtes au contrôleur frontal
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
