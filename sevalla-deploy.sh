@@ -1,47 +1,59 @@
 #!/bin/bash
 
 # Mode strict et verbeux
-set -ex
+set -x
 
-# Créer explicitement le dossier public_html
-mkdir -p public_html
+# Rapport détaillé
+generate_deployment_report() {
+    echo "=== RAPPORT DE DÉPLOIEMENT ==="
+    echo "Date : $(date)"
+    echo "\n--- Informations système ---"
+    uname -a
+    echo "\n--- Répertoire de travail ---"
+    pwd
+    echo "\n--- Contenu du répertoire ---"
+    ls -la
+    echo "\n--- Variables d'environnement pertinentes ---"
+    env | grep -E "HOME|PWD|PATH"
+    echo "\n=== FIN DU RAPPORT ==="
+}
+
+# Gestionnaire d'erreurs
+error_handler() {
+    echo "ERREUR DURANT LE DÉPLOIEMENT"
+    generate_deployment_report
+    exit 1
+}
+
+# Activer le gestionnaire d'erreurs
+trap error_handler ERR
+
+# Créer explicitement public_html à la racine
+cd /
+mkdir -p /public_html
+
+# Revenir au répertoire de déploiement
+cd "$OLDPWD"
+
+# Copier tous les fichiers dans public_html
+cp -R . /public_html/
 
 # Se déplacer dans public_html
-cd public_html
+cd /public_html
 
-# Copier tous les fichiers du projet dans public_html
-cp -R ../public/* .
-cp ../index.php .
-cp -R ../vendor .
-cp -R ../bootstrap .
-cp -R ../config .
-cp -R ../routes .
-cp -R ../app .
-cp -R ../resources .
-cp -R ../storage .
-cp ../.env .
-
-# Vérifier et installer PHP si nécessaire
+# Vérifier PHP et ses extensions
 if ! command -v php &> /dev/null; then
-    echo "PHP non trouvé. Tentative d'installation..."
-    
-    # Détection du gestionnaire de paquets
+    echo "PHP non trouvé. Installation en cours..."
     if command -v apt-get &> /dev/null; then
         sudo apt-get update
         sudo apt-get install -y php php-cli php-mbstring php-xml php-curl php-zip
     elif command -v yum &> /dev/null; then
         sudo yum install -y php php-cli php-mbstring php-xml php-curl php-zip
-    elif command -v brew &> /dev/null; then
-        brew install php
-    else
-        echo "Impossible d'installer PHP automatiquement. Merci de l'installer manuellement."
-        exit 1
     fi
 fi
 
-# Vérifier et installer Composer si nécessaire
+# Vérifier Composer
 if ! command -v composer &> /dev/null; then
-    echo "Composer non trouvé. Installation..."
     php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
     php composer-setup.php
     php -r "unlink('composer-setup.php');"
@@ -55,10 +67,8 @@ mkdir -p storage/framework/sessions
 mkdir -p storage/framework/views
 mkdir -p bootstrap/cache
 
-# Installer les dépendances Composer
-composer install --no-interaction --no-dev --prefer-dist
-
-# Installer les dépendances npm
+# Installer les dépendances
+composer install --no-interaction --no-dev
 npm install
 npm run build
 
@@ -71,7 +81,7 @@ php artisan cache:clear
 php artisan view:clear
 php artisan route:clear
 
-# Créer .htaccess
+# Créer un .htaccess minimal
 cat > .htaccess << EOL
 <IfModule mod_rewrite.c>
     RewriteEngine On
@@ -81,8 +91,7 @@ cat > .htaccess << EOL
 </IfModule>
 EOL
 
-# Vérifier le contenu final
-echo "Contenu final de public_html :"
-ls -la
+# Générer un rapport final
+generate_deployment_report
 
 echo "Déploiement terminé avec succès !"
