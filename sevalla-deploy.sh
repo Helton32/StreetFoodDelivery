@@ -3,21 +3,33 @@
 # Mode strict et verbeux
 set -ex
 
-# Afficher le contenu du répertoire courant
+# Afficher le contexte complet
+echo "Début du déploiement"
 pwd
+whoami
+env
+
+# Lister tous les fichiers
+echo "Contenu du répertoire :"
 ls -la
 
 # Créer explicitement le dossier ici_html
 mkdir -p ici_html
 
+# Vérifier la création du dossier
+echo "Contenu après création de ici_html :"
+ls -la
+
 # Copier tous les fichiers dans ici_html
-cp -R * ici_html/
+cp -R * ici_html/ || echo "Erreur de copie des fichiers normaux"
+cp -R .* ici_html/ 2>/dev/null || echo "Erreur de copie des fichiers cachés"
 
-# Copier tous les fichiers cachés dans ici_html
-cp -R .* ici_html/ 2>/dev/null || true
+# Vérifier le contenu de ici_html
+echo "Contenu de ici_html :"
+ls -la ici_html
 
-# Se déplacer dans ici_html
-cd ici_html
+# Forcer le déplacement dans ici_html
+cd ici_html || { echo "ERREUR CRITIQUE : Impossible d'entrer dans ici_html"; exit 1; }
 
 # Supprimer certains fichiers/dossiers inutiles
 rm -rf .git
@@ -56,5 +68,5 @@ EOL
 # Message de succès
 echo "Déploiement terminé avec succès !"
 
-# Lister le contenu pour vérification
+# Lister le contenu pour vérification finale
 ls -la
