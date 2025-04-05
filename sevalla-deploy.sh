@@ -3,44 +3,29 @@
 # Mode strict et verbeux
 set -ex
 
-# Afficher le contexte complet
-echo "Début du déploiement"
-pwd
-whoami
-env
-
-# Lister tous les fichiers
-echo "Contenu du répertoire :"
-ls -la
-
-# Créer explicitement le dossier ici_html
+# Créer ici_html et copier tous les fichiers
 mkdir -p ici_html
+cp -R . ici_html/
+cp -R .* ici_html/ 2>/dev/null || true
 
-# Vérifier la création du dossier
-echo "Contenu après création de ici_html :"
-ls -la
-
-# Copier tous les fichiers dans ici_html
-cp -R * ici_html/ || echo "Erreur de copie des fichiers normaux"
-cp -R .* ici_html/ 2>/dev/null || echo "Erreur de copie des fichiers cachés"
-
-# Vérifier le contenu de ici_html
-echo "Contenu de ici_html :"
-ls -la ici_html
-
-# Forcer le déplacement dans ici_html
-cd ici_html || { echo "ERREUR CRITIQUE : Impossible d'entrer dans ici_html"; exit 1; }
+# Se déplacer dans ici_html
+cd ici_html
 
 # Supprimer certains fichiers/dossiers inutiles
-rm -rf .git
-rm -rf node_modules
-rm -rf vendor
+rm -rf .git 2>/dev/null || true
+rm -rf node_modules 2>/dev/null || true
+rm -rf vendor 2>/dev/null || true
 
 # Créer les répertoires essentiels
 mkdir -p storage/framework/cache
 mkdir -p storage/framework/sessions
 mkdir -p storage/framework/views
 mkdir -p bootstrap/cache
+
+# Préparer le .env
+if [ ! -f .env ]; then
+    cp .env.example .env || true
+fi
 
 # Installer les dépendances npm
 npm install
@@ -68,5 +53,5 @@ EOL
 # Message de succès
 echo "Déploiement terminé avec succès !"
 
-# Lister le contenu pour vérification finale
+# Lister le contenu pour vérification
 ls -la
