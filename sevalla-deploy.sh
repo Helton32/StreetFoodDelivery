@@ -3,13 +3,16 @@
 # Mode strict et verbeux
 set -ex
 
-# Créer ici_html et copier tous les fichiers
-mkdir -p ici_html
-cp -R . ici_html/
-cp -R .* ici_html/ 2>/dev/null || true
+# Créer public_html et copier tous les fichiers
+mkdir -p public_html
+cp -R . public_html/
+cp -R .* public_html/ 2>/dev/null || true
 
-# Se déplacer dans ici_html
-cd ici_html
+# Forcer le déplacement dans public_html
+cd public_html || { echo "ERREUR CRITIQUE : Impossible d'entrer dans public_html"; exit 1; }
+
+# Vérifier le contenu
+ls -la
 
 # Supprimer certains fichiers/dossiers inutiles
 rm -rf .git 2>/dev/null || true
