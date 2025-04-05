@@ -1,28 +1,60 @@
 #!/bin/bash
 
-# Se déplacer dans le dossier courant (qui sera public_html sur Sevalla)
-cd "$(dirname "$0")"
+# Mode strict : arrêter en cas d'erreur
+set -e
 
-# Copier le contenu du dossier public
-cp -R ../public/* .
+# Afficher les commandes exécutées
+set -x
 
-# Copier index.php à la racine
-cp ../index.php ./index.php
+# S'assurer que nous sommes à la racine du projet
+PROJECT_ROOT=$(pwd)
 
-# Vérifier que Composer est installé
+# Créer explicitement le dossier public_html
+mkdir -p public_html
+
+# Nettoyer complètement public_html
+rm -rf public_html/*
+
+# Copier tous les fichiers nécessaires dans public_html
+cp -R . public_html/
+
+# Supprimer certains fichiers/dossiers inutiles ou potentiellement problématiques
+rm -rf public_html/.git
+rm -rf public_html/node_modules
+rm -rf public_html/vendor
+
+# Réinstaller les dépendances dans public_html
+cd public_html
+
+# Installer Composer si nécessaire
 if ! command -v composer &> /dev/null
 then
-    echo "Composer could not be found"
-    exit 1
+    echo "Composer non trouvé. Installation..."
+    php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+    php composer-setup.php
+    php -r "unlink('composer-setup.php');"
+    mv composer.phar /usr/local/bin/composer
+    chmod +x /usr/local/bin/composer
 fi
 
-# Installer les dépendances Composer (depuis le dossier parent)
-cd ..
+# Installer les dépendances Composer
 composer install --no-interaction --no-dev --prefer-dist
 
-# Installer les dépendances NPM et construire
+# Installer les dépendances NPM
 npm install
 npm run build
+
+# Créer les répertoires essentiels avec les bonnes permissions
+mkdir -p storage/framework/cache
+mkdir -p storage/framework/sessions
+mkdir -p storage/framework/views
+mkdir -p bootstrap/cache
+
+# Définir les permissions
+chmod -R 755 storage
+chmod -R 755 bootstrap/cache
+chmod -R 755 public
+chmod -R 755 vendor
 
 # Générer la clé d'application
 php artisan key:generate
@@ -33,7 +65,29 @@ php artisan cache:clear
 php artisan view:clear
 php artisan route:clear
 
-# Revenir dans public_html
-cd public_html
+# Créer un .htaccess personnalisé
+cat > .htaccess << EOL
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Gérer l'en-tête Authorization
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Rediriger les barres obliques
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Envoyer les requêtes au contrôleur frontal
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+EOL
 
 echo "Déploiement terminé avec succès !"
