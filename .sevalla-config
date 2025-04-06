@@ -1,0 +1,6 @@
+# Configuration Sevalla pour StreetFoodDelivery
+ROOT_DIR=public_html/public
+BUILD_COMMAND=./sevalla-deploy.sh
+PHP_VERSION=8.1
+NODE_VERSION=16
+AUTO_DEPLOY=true
