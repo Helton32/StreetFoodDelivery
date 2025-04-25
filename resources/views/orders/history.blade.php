@@ -2,7 +2,8 @@
 
 @section('content')
 <div class="container mx-auto py-8">
-    <h1 class="text-3xl font-bold mb-8 text-gray-800 dark:text-white">Historique des Commandes</h1>
+    <h1 class="text-3xl font-bold mb-2 text-gray-800 dark:text-white">Mes Commandes</h1>
+    <p class="text-gray-600 dark:text-gray-400 mb-8">Historique de vos commandes sur StreetFood Gourmet</p>
     
     @if(count($orders) > 0)
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden">
@@ -60,7 +61,9 @@
             <div class="flex flex-col items-center">
                 <i class="fas fa-receipt text-6xl text-gray-300 dark:text-gray-600 mb-6"></i>
                 <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-4">Aucune commande trouvée</h2>
-                <p class="text-gray-600 dark:text-gray-400 mb-8">Vous n'avez pas encore passé de commande.</p>
+                <p class="text-gray-600 dark:text-gray-400 mb-8">
+                    Bonjour {{ auth()->user()->name }}, vous n'avez pas encore passé de commande.
+                </p>
                 <a href="{{ route('home') }}" class="inline-flex items-center px-6 py-3 text-base font-medium text-white bg-orange-500 border border-transparent rounded-md shadow-sm hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500">
                     <i class="fas fa-utensils mr-2"></i> Découvrir notre menu
                 </a>

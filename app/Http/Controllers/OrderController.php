@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Stripe\Stripe;
 use Stripe\Checkout\Session;
-use App\Models\Dish;
+use App\Models\Service;
 use App\Models\Order;
 use App\Models\StripeSession;
 use Illuminate\Http\Request;
@@ -17,28 +17,43 @@ class OrderController extends Controller
         return view('orders.cart', compact('cart'));
     }
 
-    // Méthode pour ajouter un plat au panier
-    public function addToCart(Request $request, Dish $dish) {
+    // Méthode pour ajouter un service au panier
+    public function addToCart(Request $request, Service $service) {
         $cart = session()->get('cart', []);
     
-        // Vérifier si le plat existe déjà dans le panier
-        if (isset($cart[$dish->id])) {
+        // Définir la quantité par défaut à 1 si elle n'est pas spécifiée
+        $quantity = $request->has('quantity') ? intval($request->quantity) : 1;
+    
+        // Vérifier si le service existe déjà dans le panier
+        if (isset($cart[$service->id])) {
             // Incrémenter la quantité existante
-            $cart[$dish->id]['quantity'] += $request->quantity;
+            $cart[$service->id]['quantity'] += $quantity;
         } else {
-            // Ajouter le plat au panier s'il n'existe pas encore
-            $cart[$dish->id] = [
-                'name' => $dish->name,
-                'quantity' => $request->quantity,
-                'price' => $dish->price,
-                'image' => $dish->image,
+            // Ajouter le service au panier s'il n'existe pas encore
+            $cart[$service->id] = [
+                'name' => $service->name,
+                'quantity' => $quantity,
+                'price' => $service->price,
+                'image' => $service->image,
+                'is_formation' => $service->is_formation,
+                'duration' => $service->duration,
             ];
         }
     
         // Mettre à jour la session
         session()->put('cart', $cart);
+        
+        // Si c'est une requête AJAX, renvoyer une réponse JSON
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true, 
+                'message' => 'Service ajouté au panier',
+                'cartCount' => count($cart)
+            ]);
+        }
     
-        return redirect()->back()->with('success', 'Plat ajouté au panier.');
+        // Sinon, rediriger avec un message flash
+        return redirect()->back()->with('success', 'Service ajouté au panier.');
     }
 
     // Méthode pour mettre à jour la quantité d'un plat dans le panier
@@ -70,7 +85,7 @@ class OrderController extends Controller
     }
 
     // Méthode pour supprimer un plat du panier
-    public function removeFromCart($id)
+    public function removeFromCart(Request $request, $id)
     {
         $cart = session()->get('cart', []);
     
@@ -78,6 +93,15 @@ class OrderController extends Controller
         if (isset($cart[$id])) {
             unset($cart[$id]); // Supprime l'élément
             session()->put('cart', $cart); // Met à jour la session
+        }
+        
+        // Si c'est une requête AJAX, renvoyer une réponse JSON
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Article retiré du panier',
+                'cartCount' => count($cart)
+            ]);
         }
     
         return redirect()->back()->with('success', 'L\'article a été retiré du panier.');
@@ -132,17 +156,27 @@ class OrderController extends Controller
                 ];
             }
             
-            // Ajout des frais de livraison
-            $lineItems[] = [
-                'price_data' => [
-                    'currency' => 'eur',
-                    'product_data' => [
-                        'name' => 'Frais de livraison',
+            // Frais de dossier pour les formations
+            $hasFraisDossier = false;
+            foreach ($cart as $item) {
+                if (isset($item['is_formation']) && $item['is_formation']) {
+                    $hasFraisDossier = true;
+                    break;
+                }
+            }
+
+            if ($hasFraisDossier) {
+                $lineItems[] = [
+                    'price_data' => [
+                        'currency' => 'eur',
+                        'product_data' => [
+                            'name' => 'Frais de dossier',
+                        ],
+                        'unit_amount' => 2500, // 25€ en centimes
                     ],
-                    'unit_amount' => 299, // 2.99€ en centimes
-                ],
-                'quantity' => 1,
-            ];
+                    'quantity' => 1,
+                ];
+            }
             
             // Créer la session Stripe
             $session = Session::create([
@@ -162,7 +196,7 @@ class OrderController extends Controller
             // Sauvegarder la commande
             Order::create([
                 'session_id' => $session->id,
-                'amount_total' => ($totalAmount + 299) / 100, // Total + frais de livraison, converti en euros
+                'amount_total' => $totalAmount / 100 + ($hasFraisDossier ? 25 : 0), // Total + frais de dossier si applicable
                 'cart_details' => json_encode($cart),
                 'client_details' => json_encode($clientInfo),
                 'payment_status' => 'pending',
@@ -171,7 +205,7 @@ class OrderController extends Controller
             // Sauvegarder la session Stripe
             StripeSession::create([
                 'session_id' => $session->id,
-                'amount_total' => ($totalAmount + 299) / 100,
+                'amount_total' => $totalAmount / 100 + ($hasFraisDossier ? 25 : 0),
                 'cart_details' => json_encode($cart),
                 'client_details' => json_encode($clientInfo),
             ]);
@@ -244,16 +278,51 @@ class OrderController extends Controller
         return $total * 100; // Conversion en centimes pour Stripe
     }
 
-    // Afficher l'historique des commandes
+    // Afficher l'historique des commandes de l'utilisateur connecté
     public function history()
     {
-        $orders = Order::where('payment_status', 'paid')
-                       ->orderBy('created_at', 'desc')
-                       ->get();
+        // Vérifier si l'utilisateur est connecté
+        if (!auth()->check()) {
+            return redirect()->route('login')->with('error', 'Vous devez être connecté pour voir votre historique de commandes.');
+        }
+        
+        // Récupérer l'utilisateur connecté
+        $user = auth()->user();
+        
+        // Récupérer les commandes de l'utilisateur
+        $orders = Order::where(function($query) use ($user) {
+                // Commandes liées directement à l'utilisateur par user_id
+                $query->where('user_id', $user->id)
+                // Ou commandes liées à l'email de l'utilisateur
+                ->orWhere('customer_email', $user->email);
+            })
+            ->where('payment_status', 'paid')
+            ->orderBy('created_at', 'desc')
+            ->get();
+                       
         return view('orders.history', compact('orders'));
     }
 
-    // Afficher toutes les commandes (admin)
+    // Méthode pour récupérer les éléments du panier (pour AJAX)
+    public function getCartItems()
+    {
+        $cart = session()->get('cart', []);
+        $total = 0;
+        
+        foreach ($cart as $item) {
+            $total += $item['price'] * $item['quantity'];
+        }
+        
+        return response()->json([
+            'success' => true,
+            'items' => $cart,
+            'count' => count($cart),
+            'total' => number_format($total, 2),
+            'totalWithDelivery' => number_format($total + 2.99, 2)
+        ]);
+    }
+    
+    // Afficher toutes les commandes (admin) - Version améliorée
     public function orders()
     {
         // Vérifier si l'utilisateur est admin
@@ -261,8 +330,21 @@ class OrderController extends Controller
             return redirect()->route('home')->with('error', 'Accès non autorisé. Vous devez être administrateur.');
         }
         
+        // Récupérer toutes les commandes avec tri par date décroissante
         $orders = Order::latest()->get();
-        return view('orders.orders', compact('orders'));
+        
+        // Calculer les statistiques
+        $stats = [
+            'totalOrders' => $orders->count(),
+            'paidOrders' => $orders->where('payment_status', 'paid')->count(),
+            'pendingOrders' => $orders->where('payment_status', 'pending')->count(),
+            'totalRevenue' => $orders->where('payment_status', 'paid')->sum('amount_total'),
+            'newOrders' => $orders->where('notified', false)->count(),
+            'processingOrders' => $orders->where('status', 'processing')->count(),
+            'deliveredOrders' => $orders->where('status', 'delivered')->count()
+        ];
+        
+        return view('orders.orders', compact('orders', 'stats'));
     }
 
     // Afficher les détails d'une commande
@@ -314,7 +396,7 @@ class OrderController extends Controller
         return response()->json(['success' => true]);
     }
     
-    // Méthode pour mettre à jour le statut d'une commande
+    // Méthode pour mettre à jour le statut d'une commande - Version améliorée
     public function updateStatus(Request $request, $id)
     {
         // Vérifier si l'utilisateur est admin
@@ -324,18 +406,227 @@ class OrderController extends Controller
         
         // Validation des données
         $validatedData = $request->validate([
-            'status' => 'required|string|in:pending,processing,delivered',
-            'payment_status' => 'required|string|in:pending,paid',
+            'status' => 'nullable|string|in:pending,processing,delivered',
+            'payment_status' => 'nullable|string|in:pending,paid',
+            'admin_notes' => 'nullable|string|max:1000',
         ]);
         
         // Récupérer la commande
         $order = Order::findOrFail($id);
         
-        // Mettre à jour les statuts
-        $order->status = $validatedData['status'];
-        $order->payment_status = $validatedData['payment_status'];
+        // Mettre à jour les statuts si présents dans la requête
+        if (isset($validatedData['status'])) {
+            $order->status = $validatedData['status'];
+        }
+        
+        if (isset($validatedData['payment_status'])) {
+            $order->payment_status = $validatedData['payment_status'];
+        }
+        
+        // Mettre à jour les notes d'administration si présentes
+        if (isset($validatedData['admin_notes'])) {
+            // Si le champ admin_notes existe déjà dans la base de données
+            // $order->admin_notes = $validatedData['admin_notes'];
+            // Sinon, vous pourriez les stocker dans un champ JSON existant:
+            $extraData = json_decode($order->extra_data ?? '{}', true);
+            $extraData['admin_notes'] = $validatedData['admin_notes'];
+            $order->extra_data = json_encode($extraData);
+        }
+        
+        // Sauvegarder les modifications
         $order->save();
         
+        // Si c'est une requête AJAX, retourner une réponse JSON
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Statut de la commande mis à jour avec succès'
+            ]);
+        }
+        
+        // Sinon, rediriger avec un message flash
         return redirect()->back()->with('success', 'Statut de la commande mis à jour avec succès.');
+    }
+    
+    // Méthode pour mettre à jour plusieurs commandes à la fois
+    public function updateMultipleOrders(Request $request)
+    {
+        // Vérifier si l'utilisateur est admin
+        if (!auth()->user() || !auth()->user()->is_admin) {
+            return response()->json(['error' => 'Accès non autorisé'], 403);
+        }
+        
+        // Validation des données
+        $validatedData = $request->validate([
+            'order_ids' => 'required|array',
+            'order_ids.*' => 'required|integer|exists:orders,id',
+            'status' => 'nullable|string|in:pending,processing,delivered',
+            'payment_status' => 'nullable|string|in:pending,paid',
+        ]);
+        
+        // Vérifier qu'au moins un statut est fourni
+        if (!isset($validatedData['status']) && !isset($validatedData['payment_status'])) {
+            return response()->json(['error' => 'Aucun statut à mettre à jour'], 400);
+        }
+        
+        // Mettre à jour les commandes
+        $updateData = [];
+        
+        if (isset($validatedData['status'])) {
+            $updateData['status'] = $validatedData['status'];
+        }
+        
+        if (isset($validatedData['payment_status'])) {
+            $updateData['payment_status'] = $validatedData['payment_status'];
+        }
+        
+        // Effectuer la mise à jour en masse
+        Order::whereIn('id', $validatedData['order_ids'])->update($updateData);
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Commandes mises à jour avec succès',
+            'count' => count($validatedData['order_ids'])
+        ]);
+    }
+    
+    // Méthode pour exporter les commandes au format CSV
+    public function exportCsv(Request $request)
+    {
+        // Vérifier si l'utilisateur est admin
+        if (!auth()->user() || !auth()->user()->is_admin) {
+            return redirect()->route('home')->with('error', 'Accès non autorisé. Vous devez être administrateur.');
+        }
+        
+        // Filtrer les commandes selon les paramètres de la requête
+        $query = Order::query();
+        
+        // Filtre par statut
+        if ($request->has('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+        
+        // Filtre par statut de paiement
+        if ($request->has('payment_status') && $request->payment_status !== 'all') {
+            $query->where('payment_status', $request->payment_status);
+        }
+        
+        // Filtre par date
+        if ($request->has('date_from') && $request->date_from) {
+            $query->whereDate('created_at', '>=', $request->date_from);
+        }
+        
+        if ($request->has('date_to') && $request->date_to) {
+            $query->whereDate('created_at', '<=', $request->date_to);
+        }
+        
+        // Récupérer les commandes
+        $orders = $query->orderBy('created_at', 'desc')->get();
+        
+        // Créer un nom de fichier avec la date
+        $filename = 'commandes_' . date('Y-m-d') . '.csv';
+        
+        // En-têtes pour le téléchargement
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ];
+        
+        // Créer le contenu CSV
+        $callback = function() use ($orders) {
+            $file = fopen('php://output', 'w');
+            
+            // En-têtes du CSV
+            fputcsv($file, [
+                'ID',
+                'Référence',
+                'Date',
+                'Client',
+                'Email',
+                'Téléphone',
+                'Adresse',
+                'Montant',
+                'Nombre d\'articles',
+                'Statut de paiement',
+                'Statut de livraison'
+            ]);
+            
+            // Lignes de données
+            foreach ($orders as $order) {
+                $clientDetails = json_decode($order->client_details ?? '{}', true);
+                $cartDetails = json_decode($order->cart_details ?? '[]', true);
+                
+                // Calculer le nombre d'articles
+                $itemCount = 0;
+                if (is_array($cartDetails)) {
+                    foreach ($cartDetails as $item) {
+                        if (isset($item['quantity'])) {
+                            $itemCount += $item['quantity'];
+                        }
+                    }
+                }
+                
+                fputcsv($file, [
+                    $order->id,
+                    $order->session_id,
+                    $order->created_at->format('d/m/Y H:i'),
+                    ($clientDetails['first_name'] ?? '') . ' ' . ($clientDetails['last_name'] ?? ''),
+                    $order->customer_email ?? '',
+                    $clientDetails['phone_number'] ?? '',
+                    $clientDetails['address'] ?? '',
+                    number_format($order->amount_total, 2) . ' €',
+                    $itemCount,
+                    $order->payment_status == 'paid' ? 'Payée' : 'En attente',
+                    $order->status == 'delivered' ? 'Livrée' : 
+                       ($order->status == 'processing' ? 'En préparation' : 'À traiter')
+                ]);
+            }
+            
+            fclose($file);
+        };
+        
+        return response()->stream($callback, 200, $headers);
+    }
+    
+    // Méthode pour obtenir les statistiques du tableau de bord
+    public function getStats()
+    {
+        // Vérifier si l'utilisateur est admin
+        if (!auth()->user() || !auth()->user()->is_admin) {
+            return response()->json(['error' => 'Accès non autorisé'], 403);
+        }
+        
+        // Récupérer les statistiques
+        $stats = [
+            'totalOrders' => Order::count(),
+            'paidOrders' => Order::where('payment_status', 'paid')->count(),
+            'pendingOrders' => Order::where('payment_status', 'pending')->count(),
+            'totalRevenue' => Order::where('payment_status', 'paid')->sum('amount_total'),
+            'newOrders' => Order::where('notified', false)->count(),
+            'processingOrders' => Order::where('status', 'processing')->count(),
+            'deliveredOrders' => Order::where('status', 'delivered')->count(),
+            
+            // Statistiques par période
+            'today' => [
+                'orders' => Order::whereDate('created_at', today())->count(),
+                'revenue' => Order::whereDate('created_at', today())
+                             ->where('payment_status', 'paid')
+                             ->sum('amount_total')
+            ],
+            'week' => [
+                'orders' => Order::whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])->count(),
+                'revenue' => Order::whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])
+                             ->where('payment_status', 'paid')
+                             ->sum('amount_total')
+            ],
+            'month' => [
+                'orders' => Order::whereMonth('created_at', now()->month)->count(),
+                'revenue' => Order::whereMonth('created_at', now()->month)
+                             ->where('payment_status', 'paid')
+                             ->sum('amount_total')
+            ]
+        ];
+        
+        return response()->json($stats);
     }
 }

@@ -13,21 +13,18 @@ class DishController extends Controller
 {
     public function index(Request $request)
     {
-        $categories = Category::all(); // Récupère toutes les catégories
+        // Récupère toutes les catégories sans doublon
+        $categories = Category::all(); 
+        
+        // Filtre les plats par catégorie si demandé
         $dishes = Dish::when($request->category, function($query) use ($request) {
             return $query->where('category_id', $request->category);
-        })->paginate(9);
+        })->paginate(16); // Affiche 16 plats par page (4x4)
 
-
-        $cart = Order::where('user_id', auth()->id())->get();
-
-         // Récupérer le panier depuis la session (ou autre source de données)
-        $cart = session('cart', []); // Par exemple, récupérer le panier depuis la session
-
-
+        // Récupère le panier depuis la session
+        $cart = session('cart', []);
 
         return view('dishes.index', compact('dishes', 'categories', 'cart'));
-    
     }
     
     

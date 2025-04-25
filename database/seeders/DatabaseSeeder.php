@@ -21,10 +21,22 @@ class DatabaseSeeder extends Seeder
             'email' => 'test@example.com',
         ]);
 
+        // Crée un compte administrateur
+        User::factory()->create([
+            'name' => 'Admin',
+            'email' => 'admin@seyes-academie.fr',
+            'is_admin' => true,
+        ]);
+
         // Appel des seeders supplémentaires
         $this->call([
             CategorySeeder::class,
-            DishSeeder::class, // Appel de DishSeeder une seule fois
+            ServiceSeeder::class, // Utilise ServiceSeeder au lieu de DishSeeder
+            AppointmentServicesSeeder::class,
+            TimeSlotsSeeder::class,
         ]);
+
+        $this->call(ProductSeeder::class);
+
     }
 }
